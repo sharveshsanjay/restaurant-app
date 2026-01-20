@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .sidebar {
+            height: calc(100vh - 4rem);
+        }
+        .stat-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .nav-item.active {
+            background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%);
+            color: white;
+        }
+        .order-row:hover {
+            background-color: #f8fafc;
+        }
+        .blink {
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Top Navigation -->
+    <nav class="bg-gradient-to-r from-blue-800 to-purple-800 text-white shadow-lg">
+        <div class="container mx-auto px-4">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-white rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-crown text-blue-700 text-xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold">Super Admin Dashboard</h1>
+                            <p class="text-blue-200 text-sm">Full System Control</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-6">
+                    <!-- Live Updates -->
+                    <div class="hidden md:flex items-center space-x-4">
+                        <div class="flex items-center">
+                            <span class="w-2 h-2 bg-green-400 rounded-full mr-2 blink"></span>
+                            <span class="text-sm">Live Updates</span>
+                        </div>
+                        <div class="text-sm">
+                            <span id="current-time">--:--:--</span>
+                        </div>
+                    </div>
+                    
+                    <!-- User Info -->
+                    <div id="superadmin-info" class="hidden items-center space-x-3">
+                        <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div class="text-sm">
+                            <p id="superadmin-name" class="font-medium">Super Admin</p>
+                            <p id="superadmin-email" class="text-blue-200">superadmin@restaurant.com</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Actions -->
+                    <div class="flex items-center space-x-3">
+                        <button onclick="refreshAllData()" class="p-2 bg-blue-700 hover:bg-blue-600 rounded-lg">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                        <button onclick="showSystemLogs()" class="p-2 bg-purple-700 hover:bg-purple-600 rounded-lg">
+                            <i class="fas fa-history"></i>
+                        </button>
+                        <button onclick="superAdminLogout()" class="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg">
+                            <i class="fas fa-sign-out-alt mr-2"></i>Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Layout -->
+    <div class="container mx-auto px-4 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Sidebar -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow p-4 sidebar overflow-y-auto">
+                    <!-- Navigation -->
+                    <nav class="space-y-2">
+                        <button onclick="showSection('dashboard')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100 active">
+                            <i class="fas fa-tachometer-alt mr-3"></i> Dashboard
+                        </button>
+                        <button onclick="showSection('orders')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-clipboard-list mr-3"></i> All Orders
+                        </button>
+                        <button onclick="showSection('menu')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-utensils mr-3"></i> Menu Management
+                        </button>
+                        <button onclick="showSection('billing')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-money-bill-wave mr-3"></i> Billing & Payments
+                        </button>
+                        <button onclick="showSection('reports')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-chart-bar mr-3"></i> Reports & Analytics
+                        </button>
+                        <button onclick="showSection('tables')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-table mr-3"></i> Table Monitoring
+                        </button>
+                        <button onclick="showSection('staff')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-users mr-3"></i> Staff Management
+                        </button>
+                        <button onclick="showSection('settings')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-cogs mr-3"></i> System Settings
+                        </button>
+                        <button onclick="showSection('security')" class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-gray-100">
+                            <i class="fas fa-shield-alt mr-3"></i> Security Logs
+                        </button>
+                    </nav>
+
+                    <!-- Quick Stats -->
+                    <div class="mt-8 p-4 bg-gray-50 rounded-lg">
+                        <h3 class="font-bold text-gray-800 mb-3">Quick Stats</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">Today's Revenue</span>
+                                <span id="quick-revenue" class="font-bold">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">Active Orders</span>
+                                <span id="quick-orders" class="font-bold text-blue-600">0</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">Occupied Tables</span>
+                                <span id="quick-tables" class="font-bold text-green-600">0/12</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">Staff Online</span>
+                                <span id="quick-staff" class="font-bold text-purple-600">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- System Status -->
+                    <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                        <h3 class="font-bold text-gray-800 mb-3">System Status</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-600">Database</span>
+                                <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-600">Live Updates</span>
+                                <span class="w-2 h-2 bg-green-500 rounded-full blink"></span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-600">Backup</span>
+                                <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="lg:col-span-3">
+                <!-- Dashboard Section (Default) -->
+                <div id="dashboard-section" class="content-section">
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="stat-card bg-white rounded-xl shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-lg bg-blue-100 text-blue-600 mr-4">
+                                    <i class="fas fa-dollar-sign text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-600">Today's Revenue</h3>
+                                    <p id="today-revenue" class="text-3xl font-bold text-gray-800">$0.00</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center text-sm">
+                                <i class="fas fa-arrow-up text-green-500 mr-1"></i>
+                                <span class="text-green-600" id="revenue-change">0%</span>
+                                <span class="text-gray-500 ml-2">from yesterday</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card bg-white rounded-xl shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-lg bg-green-100 text-green-600 mr-4">
+                                    <i class="fas fa-clipboard-check text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-600">Completed Orders</h3>
+                                    <p id="completed-orders" class="text-3xl font-bold text-gray-800">0</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center text-sm">
+                                <i class="fas fa-chart-line text-blue-500 mr-1"></i>
+                                <span class="text-blue-600" id="orders-change">0%</span>
+                                <span class="text-gray-500 ml-2">trend</span>
+                            </div>
+                        </div>
+
+                        <div class="stat-card bg-white rounded-xl shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-lg bg-purple-100 text-purple-600 mr-4">
+                                    <i class="fas fa-table text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-600">Active Tables</h3>
+                                    <p id="active-tables" class="text-3xl font-bold text-gray-800">0/12</p>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <div class="w-full bg-gray-200 rounded-full h-2">
+                                    <div id="table-occupancy" class="bg-green-600 h-2 rounded-full" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card bg-white rounded-xl shadow p-6">
+                            <div class="flex items-center">
+                                <div class="p-3 rounded-lg bg-red-100 text-red-600 mr-4">
+                                    <i class="fas fa-clock text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-600">Pending Orders</h3>
+                                    <p id="pending-orders" class="text-3xl font-bold text-gray-800">0</p>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <button onclick="showSection('orders')" class="text-sm text-red-600 hover:text-red-800">
+                                    <i class="fas fa-eye mr-1"></i> View All Pending
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <!-- Revenue Chart -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-lg font-bold text-gray-800">Revenue Trends</h3>
+                                <select id="revenue-period" class="text-sm border rounded-lg px-3 py-1" onchange="updateRevenueChart()">
+                                    <option value="today">Today</option>
+                                    <option value="week">This Week</option>
+                                    <option value="month">This Month</option>
+                                </select>
+                            </div>
+                            <canvas id="revenueChart" height="250"></canvas>
+                        </div>
+
+                        <!-- Top Items Chart -->
+                        <div class="bg-white rounded-xl shadow p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <h3 class="text-lg font-bold text-gray-800">Top Selling Items</h3>
+                                <button onclick="refreshTopItems()" class="text-sm text-blue-600 hover:text-blue-800">
+                                    <i class="fas fa-sync-alt mr-1"></i> Refresh
+                                </button>
+                            </div>
+                            <div id="top-items-list" class="space-y-3">
+                                <!-- Top items will be loaded here -->
+                                <div class="text-center py-8">
+                                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                                    <p class="mt-4 text-gray-600">Loading top items...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">Recent Activity</h3>
+                            <button onclick="refreshActivity()" class="text-sm text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-sync-alt mr-1"></i> Refresh
+                            </button>
+                        </div>
+                        <div id="activity-list" class="space-y-4 max-h-80 overflow-y-auto">
+                            <!-- Activity items will be loaded here -->
+                            <div class="text-center py-8">
+                                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                                <p class="mt-4 text-gray-600">Loading activity...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- All Orders Section -->
+                <div id="orders-section" class="content-section hidden">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">All Orders Management</h3>
+                            <div class="flex space-x-3">
+                                <select id="order-filter" class="border rounded-lg px-3 py-2" onchange="filterOrders()">
+                                    <option value="all">All Orders</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="preparing">Preparing</option>
+                                    <option value="ready">Ready</option>
+                                    <option value="served">Served</option>
+                                    <option value="completed">Completed</option>
+                                    <option value="cancelled">Cancelled</option>
+                                </select>
+                                <select id="table-filter" class="border rounded-lg px-3 py-2" onchange="filterOrders()">
+                                    <option value="all">All Tables</option>
+                                    <!-- Tables will be populated dynamically -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Orders Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="py-3 px-4 text-left text-gray-700 font-semibold">Order ID</th>
+                                        <th class="py-3 px-4 text-left text-gray-700 font-semibold">Table</th>
+                                        <th class="py-3 px-4 text-left text-gray-700 font-semibold">Items</th>
+                                        <th class="py-3 px-4 text-left text-gray-700 font-semibold">Total</th>
+                                        <th class="py-3 px-4 text-left text-gray-700 font-semibold">Status</th>
+                                        <th class="py-3 px-4 text-left text-gray-700 font-semibold">Time</th>
+                                        <th class="py-3 px-4 text-left text-gray-700 font-semibold">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="all-orders-list" class="divide-y">
+                                    <!-- Orders will be loaded here -->
+                                    <tr>
+                                        <td colspan="7" class="py-8 text-center text-gray-500">
+                                            <div class="flex flex-col items-center">
+                                                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                                                <p class="mt-4">Loading orders...</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Bulk Actions -->
+                        <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                            <h4 class="font-bold text-gray-800 mb-3">Bulk Actions</h4>
+                            <div class="flex flex-wrap gap-3">
+                                <button onclick="bulkUpdateStatus('preparing')" class="px-4 py-2 bg-orange-100 text-orange-700 rounded-lg hover:bg-orange-200">
+                                    Mark as Preparing
+                                </button>
+                                <button onclick="bulkUpdateStatus('ready')" class="px-4 py-2 bg-yellow-100 text-yellow-700 rounded-lg hover:bg-yellow-200">
+                                    Mark as Ready
+                                </button>
+                                <button onclick="bulkUpdateStatus('completed')" class="px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200">
+                                    Mark as Completed
+                                </button>
+                                <button onclick="bulkCancelOrders()" class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200">
+                                    Cancel Selected
+                                </button>
+                                <button onclick="exportOrders()" class="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">
+                                    <i class="fas fa-download mr-2"></i>Export
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Menu Management Section -->
+                <div id="menu-section" class="content-section hidden">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">Menu Management</h3>
+                            <button onclick="showAddMenuItemModal()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                <i class="fas fa-plus mr-2"></i>Add New Item
+                            </button>
+                        </div>
+
+                        <!-- Menu Categories -->
+                        <div class="flex flex-wrap gap-2 mb-6">
+                            <button onclick="filterMenuItems('all')" class="px-4 py-2 bg-blue-600 text-white rounded-lg">All Items</button>
+                            <button onclick="filterMenuItems('appetizers')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Appetizers</button>
+                            <button onclick="filterMenuItems('main')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Main Course</button>
+                            <button onclick="filterMenuItems('desserts')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Desserts</button>
+                            <button onclick="filterMenuItems('drinks')" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300">Drinks</button>
+                        </div>
+
+                        <!-- Menu Items Grid -->
+                        <div id="menu-items-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Menu items will be loaded here -->
+                            <div class="col-span-full text-center py-12">
+                                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+                                <p class="mt-4 text-gray-600">Loading menu items...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Billing & Payments Section -->
+                <div id="billing-section" class="content-section hidden">
+                    <div class="bg-white rounded-xl shadow p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">Billing & Payments</h3>
+                            <div class="flex space-x-3">
+                                <button onclick="generateDailyReport()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                    <i class="fas fa-file-invoice-dollar mr-2"></i>Daily Report
+                                </button>
+                                <button onclick="showUnpaidTables()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                                    <i class="fas fa-exclamation-triangle mr-2"></i>Unpaid Tables
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Billing Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Unpaid Tables -->
+                            <div>
+                                <h4 class="font-bold text-gray-800 mb-4">Unpaid Tables</h4>
+                                <div id="unpaid-tables" class="space-y-4">
+                                    <!-- Unpaid tables will be loaded here -->
+                                    <div class="text-center py-8 bg-gray-50 rounded-lg">
+                                        <i class="fas fa-check-circle text-3xl text-green-300 mb-4"></i>
+                                        <p class="text-gray-500">All tables are paid</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Payment Summary -->
+                            <div>
+                                <h4 class="font-bold text-gray-800 mb-4">Today's Payments</h4>
+                                <div class="bg-gray-50 rounded-lg p-6">
+                                    <div class="space-y-4">
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-600">Cash Payments</span>
+                                            <span id="cash-total" class="font-bold">$0.00</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-600">Card Payments</span>
+                                            <span id="card-total" class="font-bold">$0.00</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-gray-600">Digital Payments</span>
+                                            <span id="digital-total" class="font-bold">$0.00</span>
+                                        </div>
+                                        <div class="border-t pt-4">
+                                            <div class="flex justify-between font-bold text-lg">
+                                                <span>Total Collected</span>
+                                                <span id="total-collected">$0.00</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Processing -->
+                        <div class="mt-8 p-6 bg-blue-50 rounded-lg">
+                            <h4 class="font-bold text-gray-800 mb-4">Process Payment</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-gray-700 mb-2">Table Number</label>
+                                    <select id="payment-table" class="w-full border rounded-lg px-3 py-2">
+                                        <option value="">Select Table</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-gray-700 mb-2">Payment Method</label>
+                                    <select id="payment-method" class="w-full border rounded-lg px-3 py-2">
+                                        <option value="cash">Cash</option>
+                                        <option value="card">Credit Card</option>
+                                        <option value="digital">Digital Payment</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-end">
+                                    <button onclick="processPayment()" class="w-full px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                        <i class="fas fa-check-circle mr-2"></i>Mark as Paid
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="payment-details" class="mt-4 hidden">
+                                <!-- Payment details will be shown here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- More sections will be added similarly -->
+                <!-- Reports & Analytics, Table Monitoring, Staff Management, System Settings, Security Logs -->
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Menu Item Modal -->
+    <div id="add-menu-item-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">Add New Menu Item</h3>
+                    <button onclick="hideAddMenuItemModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <!-- Form will be loaded dynamically -->
+                <div id="menu-item-form-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification System -->
+    <div id="superadmin-notification" class="hidden fixed bottom-4 right-4 bg-green-600 text-white px-6 py-3 rounded-lg shadow-lg z-50">
+        <div class="flex items-center">
+            <i class="fas fa-check-circle mr-3"></i>
+            <span id="superadmin-notification-text">Operation successful</span>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="superadmin-loading" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-8 rounded-xl shadow-2xl text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+            <p class="mt-4 text-gray-700 font-medium">Processing...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/superadmin.js"></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Admin Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1e3a8a 0%, #7c3aed 100%);
+            min-height: 100vh;
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        .glow {
+            box-shadow: 0 0 30px rgba(99, 102, 241, 0.3);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="w-full max-w-md">
+        <!-- Login Card -->
+        <div class="login-card rounded-2xl shadow-2xl p-8 glow">
+            <!-- Logo/Brand -->
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-blue-700 to-purple-700 rounded-full mb-4">
+                    <i class="fas fa-crown text-white text-3xl"></i>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">Super Admin</h1>
+                <p class="text-gray-600 mt-2">Restaurant Management System</p>
+                <div class="mt-2 inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-sm">
+                    <i class="fas fa-shield-alt mr-2"></i> Highest Privileges
+                </div>
+            </div>
+
+            <!-- Login Form -->
+            <form id="superadmin-login-form" class="space-y-6">
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="superadmin-email">
+                        <i class="fas fa-envelope mr-2"></i>Super Admin Email
+                    </label>
+                    <div class="relative">
+                        <input type="email" id="superadmin-email" 
+                               class="w-full px-4 py-3 pl-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                               placeholder="superadmin@restaurant.com"
+                               required>
+                        <i class="fas fa-envelope absolute left-4 top-3.5 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="superadmin-password">
+                        <i class="fas fa-key mr-2"></i>Master Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="superadmin-password" 
+                               class="w-full px-4 py-3 pl-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
+                               placeholder="••••••••"
+                               required>
+                        <i class="fas fa-lock absolute left-4 top-3.5 text-gray-400"></i>
+                        <button type="button" onclick="toggleSuperAdminPassword()" class="absolute right-4 top-3.5 text-gray-400 hover:text-gray-600">
+                            <i id="superadmin-password-eye" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Two-Factor Authentication (Simulated) -->
+                <div>
+                    <label class="block text-gray-700 text-sm font-medium mb-2" for="superadmin-2fa">
+                        <i class="fas fa-mobile-alt mr-2"></i>Verification Code (Optional)
+                    </label>
+                    <input type="text" id="superadmin-2fa" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                           placeholder="000000" maxlength="6">
+                </div>
+
+                <!-- Login Button -->
+                <button type="submit" 
+                        class="w-full bg-gradient-to-r from-blue-700 to-purple-700 hover:from-blue-800 hover:to-purple-800 text-white font-bold py-3 px-4 rounded-lg transition duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                    <i class="fas fa-unlock-alt mr-2"></i> Access Super Admin Panel
+                </button>
+
+                <!-- Security Warning -->
+                <div class="mt-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <div class="flex items-start">
+                        <i class="fas fa-exclamation-triangle text-red-500 mt-0.5 mr-3"></i>
+                        <div>
+                            <h4 class="text-sm font-bold text-red-800">Security Notice</h4>
+                            <p class="text-xs text-red-700 mt-1">This panel has full system access. Log all activities and protect credentials.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Demo Credentials -->
+                <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+                    <p class="text-sm text-blue-800 font-medium mb-2">
+                        <i class="fas fa-info-circle mr-2"></i>Demo Credentials:
+                    </p>
+                    <p class="text-sm text-blue-700">
+                        Email: <span class="font-mono">superadmin@restaurant.com</span><br>
+                        Password: <span class="font-mono">superadmin123</span>
+                    </p>
+                </div>
+
+                <!-- Navigation Links -->
+                <div class="text-center space-y-2 mt-4">
+                    <a href="login.html" class="block text-sm text-blue-600 hover:text-blue-800">
+                        <i class="fas fa-user-shield mr-1"></i> Admin Login
+                    </a>
+                    <a href="waiter-login.html" class="block text-sm text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-user-tie mr-1"></i> Waiter Login
+                    </a>
+                </div>
+            </form>
+
+            <!-- Error Message -->
+            <div id="superadmin-error-message" class="hidden mt-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-lg">
+                <i class="fas fa-exclamation-circle mr-2"></i>
+                <span id="superadmin-error-text"></span>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="superadmin-loading-spinner" class="hidden mt-6 text-center">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <p class="text-gray-600 mt-2">Verifying credentials...</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-8 text-white">
+            <p class="text-sm opacity-90">
+                &copy; 2024 Restaurant Management System
+                <br>
+                <span class="text-xs opacity-75">Super Admin Access Only • All Activities Logged</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/superadmin-auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Admin - Order Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <!-- Updated Header Section in admin.html -->
+        <header class="mb-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800">🍽️ Restaurant Admin Dashboard</h1>
+                    <p class="text-gray-600">Real-time order management system</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div id="user-info" class="hidden items-center space-x-2">
+                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-blue-600"></i>
+                        </div>
+                        <span id="user-email" class="text-sm text-gray-700"></span>
+                    </div>
+                    <button onclick="logout()"
+                        class="flex items-center px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition">
+                        <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-lg bg-blue-100 text-blue-600 mr-4">
+                        <i class="fas fa-clock text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-600">Pending Orders</h3>
+                        <p id="pending-count" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-lg bg-green-100 text-green-600 mr-4">
+                        <i class="fas fa-check-circle text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-600">Completed Today</h3>
+                        <p id="completed-count" class="text-3xl font-bold text-gray-800">0</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-lg bg-purple-100 text-purple-600 mr-4">
+                        <i class="fas fa-dollar-sign text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-600">Today's Revenue</h3>
+                        <p id="revenue" class="text-3xl font-bold text-gray-800">$0.00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Buttons -->
+        <div class="mb-6">
+            <div class="flex flex-wrap gap-2">
+                <button onclick="filterOrders('all')" class="px-4 py-2 bg-blue-600 text-white rounded-lg">All
+                    Orders</button>
+                <button onclick="filterOrders('pending')"
+                    class="px-4 py-2 bg-yellow-500 text-white rounded-lg">Pending</button>
+                <button onclick="filterOrders('preparing')"
+                    class="px-4 py-2 bg-orange-500 text-white rounded-lg">Preparing</button>
+                <button onclick="filterOrders('ready')"
+                    class="px-4 py-2 bg-green-500 text-white rounded-lg">Ready</button>
+                <button onclick="filterOrders('completed')"
+                    class="px-4 py-2 bg-gray-600 text-white rounded-lg">Completed</button>
+            </div>
+        </div>
+
+        <!-- Orders Table -->
+        <div class="bg-white rounded-xl shadow overflow-hidden">
+            <div class="px-6 py-4 border-b">
+                <h2 class="text-xl font-bold text-gray-800">Live Orders</h2>
+                <p class="text-gray-600 text-sm">Click on orders to update status</p>
+            </div>
+
+            <div id="orders-container" class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="py-3 px-6 text-left text-gray-700 font-semibold">Time</th>
+                            <th class="py-3 px-6 text-left text-gray-700 font-semibold">Table</th>
+                            <th class="py-3 px-6 text-left text-gray-700 font-semibold">Items</th>
+                            <th class="py-3 px-6 text-left text-gray-700 font-semibold">Total</th>
+                            <th class="py-3 px-6 text-left text-gray-700 font-semibold">Status</th>
+                            <th class="py-3 px-6 text-left text-gray-700 font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-list" class="divide-y">
+                        <!-- Orders will be loaded here -->
+                        <tr>
+                            <td colspan="6" class="py-8 text-center text-gray-500">
+                                <div class="flex flex-col items-center">
+                                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                                    <p class="mt-4">Loading orders...</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="mt-8 p-6 bg-blue-50 rounded-xl">
+            <h3 class="font-bold text-blue-800 mb-2">How to Use:</h3>
+            <ul class="text-blue-700 list-disc pl-5 space-y-1">
+                <li>Orders appear in real-time as customers place them</li>
+                <li>Click on status buttons to update order progress</li>
+                <li>Filter orders by status using the buttons above</li>
+                <li>Completed orders are moved to archive after 24 hours</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+
+</html>
